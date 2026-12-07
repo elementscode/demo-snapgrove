@@ -1,4 +1,4 @@
-import { sql, session } from "@elements/app";
+import { session, db } from "@elements/app";
 
 export interface TestUser {
   id: string;
@@ -14,23 +14,23 @@ export interface TestUser {
 export function makeUser(handle: string, password: string = "password1"): TestUser {
   let unique = `${handle}_${crypto.randomUUID().slice(0, 8)}`;
 
-  return sql<TestUser>(`
+  return db.query<TestUser>`
     insert into users (email, passwordHash, handle, name)
          values (${unique + "@test.dev"}, crypt(${password}, genSalt('bf', 4)), ${unique}, ${handle})
       returning id, handle, email
-  `).firstOrThrow();
+  `.firstOrThrow();
 }
 
 export function makePost(user: TestUser, caption: string = "", minutesAgo: number = 0): string {
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into posts (userId, seedPhoto, caption, createdAt)
          values (${user.id}::uuid, 'photo-10', ${caption}, now() - make_interval(mins => ${minutesAgo}))
       returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }
 
 export function follow(a: TestUser, b: TestUser) {
-  sql(`insert into follows (followerId, followeeId) values (${a.id}::uuid, ${b.id}::uuid)`);
+  db.query`insert into follows (followerId, followeeId) values (${a.id}::uuid, ${b.id}::uuid)`;
 }
 
 export function signIn(u: TestUser) {
@@ -38,7 +38,7 @@ export function signIn(u: TestUser) {
 }
 
 export function notesFor(u: TestUser): { kind: string; actorId: string; readAt: Date | null }[] {
-  return sql<{ kind: string; actorId: string; readAt: Date | null }>(`
+  return db.query<{ kind: string; actorId: string; readAt: Date | null }>`
     select kind, actorId, readAt from notifications where userId = ${u.id}::uuid order by createdAt
-  `).all();
+  `.all();
 }

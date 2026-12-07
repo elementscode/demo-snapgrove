@@ -1,4 +1,4 @@
-import { Channel, sql, session, NotFoundError } from "@elements/app";
+import { Channel, sql, session, NotFoundError, db } from "@elements/app";
 
 export interface Post {
   id: string;
@@ -29,21 +29,21 @@ export const postStats = new Channel<PostStats>("postStats");
 
 /** The select list every post query shares, with the viewer's own like. */
 export function postColumns(viewerId: string) {
-  return sql.raw(`
+  return sql`
     p.id, p.createdAt, p.userId, p.caption, p.seedPhoto, p.imageId,
     pi.hash as imageHash, p.likeCount, p.commentCount,
     u.handle, u.name, u.avatarSeed, u.avatarImageId, ai.hash as avatarHash,
     exists (select 1 from likes l where l.postId = p.id and l.userId = ${viewerId}::uuid) as likedByMe
-  `);
+  `;
 }
 
 export function postJoins() {
-  return sql.raw(`
+  return sql`
     posts p
     join users u on u.id = p.userId
     left join images pi on pi.id = p.imageId
     left join images ai on ai.id = u.avatarImageId
-  `);
+  `;
 }
 
 export function readPost(id: string, viewerId: string): Post {
@@ -51,36 +51,36 @@ export function readPost(id: string, viewerId: string): Post {
     throw new NotFoundError("post not found");
   }
 
-  return sql<Post>(`
+  return db.query<Post>`
     select ${postColumns(viewerId)} from ${postJoins()} where p.id = ${id}::uuid
-  `).firstOrThrow("post not found");
+  `.firstOrThrow("post not found");
 }
 
 /** Popular recent posts: likes and comments over the last two weeks. */
 export function explorePosts(viewerId: string): Post[] {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${postColumns(viewerId)}
       from ${postJoins()}
      where p.createdAt > now() - interval '14 days'
      order by p.likeCount + 2 * p.commentCount desc, p.createdAt desc
      limit 30
-  `).all();
+  `.all();
 }
 
 export function userPosts(userId: string, viewerId: string): Post[] {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${postColumns(viewerId)}
       from ${postJoins()}
      where p.userId = ${userId}::uuid
      order by p.createdAt desc, p.id desc
      limit 120
-  `).all();
+  `.all();
 }
 
 export function publishStats(postId: string): PostStats {
-  let stats = sql<PostStats>(`
+  let stats = db.query<PostStats>`
     select id as postId, likeCount, commentCount from posts where id = ${postId}::uuid
-  `).firstOrThrow("post not found");
+  `.firstOrThrow("post not found");
 
   postStats.notify(stats);
 
@@ -97,12 +97,12 @@ export function setLiked(postId: string, liked: boolean): PostStats {
   let userId = session.getOrThrow("userId");
 
   if (liked) {
-    sql(`
+    db.query`
       insert into likes (postId, userId) values (${postId}::uuid, ${userId}::uuid)
       on conflict (postId, userId) do nothing
-    `);
+    `;
   } else {
-    sql(`delete from likes where postId = ${postId}::uuid and userId = ${userId}::uuid`);
+    db.query`delete from likes where postId = ${postId}::uuid and userId = ${userId}::uuid`;
   }
 
   return publishStats(postId);
@@ -112,16 +112,16 @@ export function setLiked(postId: string, liked: boolean): PostStats {
 export function deletePost(postId: string) {
   session.isLoggedInOrThrow();
 
-  let gone = sql<{ imageId: string | null }>(`
+  let gone = db.query<{ imageId: string | null }>`
     delete from posts where id = ${postId}::uuid and userId = ${session.getOrThrow("userId")}::uuid
     returning imageId
-  `).first();
+  `.first();
 
   if (!gone) {
     throw new NotFoundError("post not found");
   }
 
   if (gone.imageId) {
-    sql(`delete from images where id = ${gone.imageId}::uuid`);
+    db.query`delete from images where id = ${gone.imageId}::uuid`;
   }
 }

@@ -15,14 +15,12 @@ export const FEED_PAGE = 6;
 export let feedPosts: LiveTable<FeedPost> = new LiveTable<FeedPost>({
   table: "posts",
 
-  select: ({ viewerId }, w) => sql<FeedPost>(`
+  select: ({ viewerId }) => sql`
     select ${postColumns(viewerId!)}, ${viewerId}::uuid as viewerId
       from ${postJoins()}
      where (p.userId = ${viewerId}::uuid
             or p.userId in (select followeeId from follows where followerId = ${viewerId}::uuid))
-       and ${w.keyset("p")}
-     order by ${w.order("p")} ${w.page()}
-  `),
+  `,
 
   insert: () => { throw new ForbiddenError(); },
   update: () => { throw new ForbiddenError(); },

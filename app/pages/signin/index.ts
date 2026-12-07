@@ -1,4 +1,4 @@
-import { Request, Response, redirect, sql } from "@elements/app";
+import { Request, Response, redirect, db } from "@elements/app";
 import { currentUser, DEMO_HANDLES } from "#app/shared/services/auth";
 import html, { DemoAccount } from "./template";
 
@@ -8,9 +8,9 @@ export default function route(req: Request, res: Response) {
     return;
   }
 
-  let demo = sql<DemoAccount>(`
+  let demo = db.query<DemoAccount>`
     select id, handle, name, email, avatarSeed from users where handle = any(${DEMO_HANDLES})
-  `).all();
+  `.all();
 
   demo.sort((a, b) => DEMO_HANDLES.indexOf(a.handle) - DEMO_HANDLES.indexOf(b.handle));
 

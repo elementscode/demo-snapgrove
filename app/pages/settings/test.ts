@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, ValidationError } from "@elements/app";
+import { test, assert, equal, ValidationError, db } from "@elements/app";
 import { updateProfile, MAX_BIO } from "#app/shared/services/uploads";
 import { makeUser, signIn } from "#app/shared/services/fixtures";
 
@@ -9,7 +9,7 @@ test("settings", () => {
 
     updateProfile({ name: " Maya ", bio: "hills and light" });
 
-    let u = sql<{ name: string; bio: string }>(`select name, bio from users where id = ${me.id}::uuid`).firstOrThrow();
+    let u = db.query<{ name: string; bio: string }>`select name, bio from users where id = ${me.id}::uuid`.firstOrThrow();
     equal(u.name, "Maya");
     equal(u.bio, "hills and light");
   });

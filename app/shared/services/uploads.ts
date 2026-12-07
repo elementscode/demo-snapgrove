@@ -1,4 +1,4 @@
-import { File, sql, tx, session, ValidationError } from "@elements/app";
+import { File, session, ValidationError, db } from "@elements/app";
 
 export interface PostForm {
   photo?: File;
@@ -30,9 +30,9 @@ function storeImage(f: File): string {
     throw new ValidationError("that image is over 8 MB");
   }
 
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into images (contentType, data) values (${f.contentType}, ${f.data}) returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }
 
 /** @rpc */
@@ -50,14 +50,14 @@ export function createPost(form: PostForm): string {
 
   let photo = form.photo;
 
-  return tx(() => {
+  return db.tx(() => {
     let imageId = storeImage(photo);
 
-    return sql<{ id: string }>(`
+    return db.query<{ id: string }>`
       insert into posts (userId, imageId, caption)
            values (${session.getOrThrow("userId")}::uuid, ${imageId}::uuid, ${caption})
         returning id
-    `).firstOrThrow().id;
+    `.firstOrThrow().id;
   });
 }
 
@@ -79,20 +79,20 @@ export function updateProfile(form: ProfileForm) {
 
   let avatar = form.avatar;
 
-  tx(() => {
+  db.tx(() => {
     if (avatar) {
-      let old = sql<{ avatarImageId: string | null }>(`
+      let old = db.query<{ avatarImageId: string | null }>`
         select avatarImageId from users where id = ${me}::uuid
-      `).firstOrThrow();
+      `.firstOrThrow();
 
       let imageId = storeImage(avatar);
-      sql(`update users set avatarImageId = ${imageId}::uuid, avatarSeed = null where id = ${me}::uuid`);
+      db.query`update users set avatarImageId = ${imageId}::uuid, avatarSeed = null where id = ${me}::uuid`;
 
       if (old.avatarImageId) {
-        sql(`delete from images where id = ${old.avatarImageId}::uuid`);
+        db.query`delete from images where id = ${old.avatarImageId}::uuid`;
       }
     }
 
-    sql(`update users set name = ${name}, bio = ${bio} where id = ${me}::uuid`);
+    db.query`update users set name = ${name}, bio = ${bio} where id = ${me}::uuid`;
   });
 }

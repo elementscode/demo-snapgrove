@@ -1,4 +1,4 @@
-import { sql, session, AuthError, ValidationError } from "@elements/app";
+import { session, AuthError, ValidationError, db } from "@elements/app";
 import { avatarUrl } from "#app/shared/services/photos";
 
 export interface Me {
@@ -39,12 +39,12 @@ export function currentUser(): Me | undefined {
     return undefined;
   }
 
-  let u = sql<Me & { avatarImageId: string | null; avatarHash: string | null; avatarSeed: string | null }>(`
+  let u = db.query<Me & { avatarImageId: string | null; avatarHash: string | null; avatarSeed: string | null }>`
     select u.id, u.handle, u.name, u.avatarImageId, i.hash as avatarHash, u.avatarSeed
       from users u
       left join images i on i.id = u.avatarImageId
      where u.id = ${id}::uuid
-  `).first();
+  `.first();
 
   if (!u) {
     session.logout();
@@ -62,11 +62,11 @@ export function signin(login: string, password: string) {
     throw new AuthError("enter your email or handle and your password");
   }
 
-  let user = sql<{ id: string; handle: string }>(`
+  let user = db.query<{ id: string; handle: string }>`
     select id, handle from users
      where (email = ${who} or handle = ${who})
        and passwordHash = crypt(${password}, passwordHash)
-  `).first();
+  `.first();
 
   if (!user) {
     throw new AuthError("that login and password don't match");
@@ -96,11 +96,11 @@ export function signup(form: SignupForm) {
   }
 
   if (Object.keys(errors).length === 0) {
-    if (!sql(`select 1 from users where handle = ${handle}`).empty()) {
+    if (!db.query`select 1 from users where handle = ${handle}`.empty()) {
       errors.handle = ["that handle is taken"];
     }
 
-    if (!sql(`select 1 from users where email = ${email}`).empty()) {
+    if (!db.query`select 1 from users where email = ${email}`.empty()) {
       errors.email = ["that email is already registered"];
     }
   }
@@ -109,11 +109,11 @@ export function signup(form: SignupForm) {
     throw new ValidationError(errors);
   }
 
-  let user = sql<{ id: string }>(`
+  let user = db.query<{ id: string }>`
     insert into users (email, passwordHash, handle, name)
          values (${email}, crypt(${form.password}, genSalt('bf', 12)), ${handle}, ${name || handle})
       returning id
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   session.login({ userId: user.id, userName: handle });
 }

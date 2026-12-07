@@ -1,4 +1,4 @@
-import { LiveTable, ForbiddenError, sql, session } from "@elements/app";
+import { LiveTable, ForbiddenError, sql, session, db } from "@elements/app";
 
 export interface Note {
   id: string;
@@ -27,7 +27,7 @@ export const NOTE_PAGE = 20;
  * select below is how each app server reads the full row back.
  */
 export let notifications: LiveTable<Note> = new LiveTable<Note>({
-  select: ({ userId }, w) => sql<Note>(`
+  select: ({ userId }) => sql`
     select n.id, n.createdAt, n.userId, n.actorId, n.kind, n.postId, n.readAt,
            a.handle, a.name, a.avatarSeed, a.avatarImageId, ai.hash as avatarHash,
            p.seedPhoto, p.imageId, pi.hash as imageHash, c.body as commentBody
@@ -37,9 +37,8 @@ export let notifications: LiveTable<Note> = new LiveTable<Note>({
       left join posts p on p.id = n.postId
       left join images pi on pi.id = p.imageId
       left join comments c on c.id = n.commentId
-     where n.userId = ${userId}::uuid and ${w.keyset("n")}
-     order by ${w.order("n")} ${w.page()}
-  `),
+     where n.userId = ${userId}::uuid
+  `,
 
   insert: () => { throw new ForbiddenError(); },
   update: () => { throw new ForbiddenError(); },
@@ -54,8 +53,8 @@ export function openNotifications(userId: string) {
 export function markAllRead() {
   session.isLoggedInOrThrow();
 
-  sql(`
+  db.query`
     update notifications set readAt = now()
      where userId = ${session.getOrThrow("userId")}::uuid and readAt is null
-  `);
+  `;
 }

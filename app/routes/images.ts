@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 
 interface ImageBytes {
   contentType: string;
@@ -13,9 +13,9 @@ const INLINE = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const YEAR = 31536000;
 
 export default function serveImage(req: Request, res: Response) {
-  let img = sql<ImageBytes>(`
+  let img = db.query<ImageBytes>`
     select contentType, hash, data from images where id = ${req.params.id}::uuid
-  `).first();
+  `.first();
 
   // A stale hash names bytes that no longer exist, so it is a 404 rather than
   // the current bytes under an old cache key.

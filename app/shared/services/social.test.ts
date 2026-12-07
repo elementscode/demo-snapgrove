@@ -1,11 +1,11 @@
-import { test, assert, equal, sql } from "@elements/app";
+import { test, assert, equal, db } from "@elements/app";
 import { setLiked } from "#app/shared/services/posts";
 import { setFollowing } from "#app/shared/services/social";
 import { markAllRead } from "#app/shared/services/notifications";
 import { makeUser, makePost, signIn, notesFor } from "#app/shared/services/fixtures";
 
 function likeCount(postId: string): number {
-  return sql<{ likeCount: number }>(`select likeCount from posts where id = ${postId}::uuid`).firstOrThrow().likeCount;
+  return db.query<{ likeCount: number }>`select likeCount from posts where id = ${postId}::uuid`.firstOrThrow().likeCount;
 }
 
 test("likes", () => {

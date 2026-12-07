@@ -1,4 +1,4 @@
-import { sql, session, ValidationError } from "@elements/app";
+import { session, ValidationError, db } from "@elements/app";
 
 export interface FollowCounts {
   following: boolean;
@@ -15,17 +15,17 @@ export function setFollowing(userId: string, follow: boolean): FollowCounts {
   }
 
   if (follow) {
-    sql(`
+    db.query`
       insert into follows (followerId, followeeId) values (${me}::uuid, ${userId}::uuid)
       on conflict (followerId, followeeId) do nothing
-    `);
+    `;
   } else {
-    sql(`delete from follows where followerId = ${me}::uuid and followeeId = ${userId}::uuid`);
+    db.query`delete from follows where followerId = ${me}::uuid and followeeId = ${userId}::uuid`;
   }
 
-  let n = sql<{ n: number }>(`
+  let n = db.query<{ n: number }>`
     select count(*)::int as n from follows where followeeId = ${userId}::uuid
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   return { following: follow, followers: n.n };
 }

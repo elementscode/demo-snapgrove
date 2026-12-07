@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, AuthError, ForbiddenError } from "@elements/app";
+import { test, assert, equal, AuthError, ForbiddenError, db } from "@elements/app";
 import { comments } from "./services";
 import { makeUser, makePost, signIn, notesFor } from "#app/shared/services/fixtures";
 
@@ -14,7 +14,7 @@ test("comments", () => {
 
     equal(c.body, "lovely");
     equal(c.handle, fan.handle);
-    equal(sql<{ commentCount: number }>(`select commentCount from posts where id = ${post}::uuid`).firstOrThrow().commentCount, 1);
+    equal(db.query<{ commentCount: number }>`select commentCount from posts where id = ${post}::uuid`.firstOrThrow().commentCount, 1);
     equal(notesFor(owner).map((n) => n.kind).join(), "comment");
   });
 
@@ -55,6 +55,6 @@ test("comments", () => {
 
     signIn(fan);
     comments.view({ postId: post }).delete(c);
-    equal(sql(`select 1 from comments where postId = ${post}::uuid`).all().length, 0);
+    equal(db.query`select 1 from comments where postId = ${post}::uuid`.all().length, 0);
   });
 });

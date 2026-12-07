@@ -1,4 +1,4 @@
-import { test, equal, sql } from "@elements/app";
+import { test, equal, db } from "@elements/app";
 import { openNotifications } from "#app/shared/services/notifications";
 import { setLiked } from "#app/shared/services/posts";
 import { makeUser, makePost, signIn, follow } from "#app/shared/services/fixtures";
@@ -10,7 +10,7 @@ test("notifications arrive newest first with the actor and the photo", () => {
 
   follow(fan, me);
   // In one transaction now() never moves; age the follow so the like is newer.
-  sql(`update notifications set createdAt = now() - interval '1 minute' where userId = ${me.id}::uuid and kind = 'follow'`);
+  db.query`update notifications set createdAt = now() - interval '1 minute' where userId = ${me.id}::uuid and kind = 'follow'`;
   signIn(fan);
   setLiked(post, true);
 

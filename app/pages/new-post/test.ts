@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, File, ValidationError } from "@elements/app";
+import { test, assert, equal, File, ValidationError, db } from "@elements/app";
 import { createPost } from "#app/shared/services/uploads";
 import { makeUser, signIn } from "#app/shared/services/fixtures";
 
@@ -16,9 +16,9 @@ test("new post", () => {
 
     let id = createPost({ photo: file("image/png"), caption: "  first light  " });
 
-    let row = sql<{ caption: string; contentType: string }>(`
+    let row = db.query<{ caption: string; contentType: string }>`
       select p.caption, i.contentType from posts p join images i on i.id = p.imageId where p.id = ${id}::uuid
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(row.caption, "first light");
     equal(row.contentType, "image/png");
@@ -27,7 +27,7 @@ test("new post", () => {
   test("refuses a file that is not an image", () => {
     let me = makeUser("me");
     signIn(me);
-    let images = () => sql<{ n: number }>(`select count(*)::int as n from images`).firstOrThrow().n;
+    let images = () => db.query<{ n: number }>`select count(*)::int as n from images`.firstOrThrow().n;
     let before = images();
 
     let threw = false;
