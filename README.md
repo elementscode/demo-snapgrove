@@ -1,12 +1,10 @@
 ![Photo sharing with a live feed, built by Claude Code on Elements: a snowy mountain photo with its comment thread, a comment arriving live, likes, and more photos from the same person.](https://elements.dev/demos/01a0f40c-730d-7aa6-bc9e-b238cdce284b/poster?v=7ff91a8af400)
 
-# Photo sharing with a live feed, built by Claude Code on Elements
+# Build your own photo sharing app
 
-> Snapgrove is a full-stack app built with Claude Code on Elements.
+This repo is a finished photo sharing app, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Profiles with a grid of photos, follows, a home feed that keeps scrolling, likes and comments that update live, notifications, and an explore page.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f40c-730d-7aa6-bc9e-b238cdce284b) has the prompt that built this app.
+Profiles with a grid of photos, follows, a home feed that keeps scrolling, likes and comments that update live, notifications, and an explore page. The [demo page](https://elements.dev/demos/01a0f40c-730d-7aa6-bc9e-b238cdce284b) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
